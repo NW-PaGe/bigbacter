@@ -3,24 +3,35 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
-Every run now saves its database files to the run directory, whether or not `--push` is used. A run made without `--push` can then be pushed to the database later, for example with [bb-utils](https://github.com/DOH-JDJ0303/bb-utils). What `--push` writes to the database is unchanged.
+## v2.2.1 - 12/29/2026
+Every run now saves its database files to the run directory, whether or not `--push` is used. A run made without `--push` can be reviewed first and pushed to the database later with [bb-utils](https://github.com/nw-page/bb-utils), without resuming the run. What `--push` writes to the database is unchanged. **Sample assemblies have moved in the run directory** (see [Upgrading](#upgrading)).
 
 ### `Added`
-- Database files saved to `<outdir>/<timestamp>/`, in a layout that mirrors the database:
-  - `<taxa>/sig/<sample>.sig.gz` - signatures of the samples in the run (not the whole taxa database)
+- Database files are saved to `<outdir>/<timestamp>/` by every run. The layout follows the database, except that cluster directories are not nested under `clusters/`:
+  - `<taxa>/sig/<sample>.sig.gz` - signatures of the samples in the run (not the whole taxa database). Samples with a cluster set in the samplesheet have no signature.
   - `<taxa>/<cluster>/asm/ref.fa.gz` and `<taxa>/<cluster>/aux/ref.json.gz` - reference and its metadata, for every cluster in the run
   - `<taxa>/<cluster>/asm/<sample>.fa.gz` - sample assemblies as stored in the database, including assemblies supplied in the samplesheet
 
 ### `Changed`
 - The `TAXA_FILES` and `CLUSTER_FILES` processes now run on every run. They only write to the database with `--push`. Without `--push`, only the signatures of the run's samples are staged.
-- `config.json` is saved to `<outdir>/<timestamp>/<taxa>/config.json` by any run that finds no existing taxa database, not only by `--push` runs.
+- `config.json` is saved to `<outdir>/<timestamp>/<taxa>/config.json` by any run that clusters samples of a taxon with no existing database, not only by `--push` runs.
 
 ### `Removed`
 - `<outdir>/<timestamp>/<sample>/asm/<sample>.fa` is no longer saved. Sample assemblies are now saved once, gzipped, to `<outdir>/<timestamp>/<taxa>/<cluster>/asm/<sample>.fa.gz`.
 
+### `Dependencies`
+- N/A
+
+### `Deprecated`
+- N/A
+
+### `Upgrading`
+- Databases created with v2.2.0 work with v2.2.1 and do not need to be rebuilt. For older databases, see the v2.2.0 upgrading notes below.
+- Update any scripts that read assemblies from `<outdir>/<timestamp>/<sample>/asm/<sample>.fa` to use `<outdir>/<timestamp>/<taxa>/<cluster>/asm/<sample>.fa.gz`. The files are now gzipped.
+- Runs made with earlier versions did not save all of their database files, so they cannot be pushed with bb-utils. Push those with `--push` and `-resume`, as before.
+
 ## v2.2.0 - 11/09/2026
-New clustering defaults. Floc is updated to v1.2.4, the default `clust_dist` is raised from `0.03` to `0.1`, and the new `clust_assign_hashfreq` parameter (default `0.6`) keeps cluster assignments much more consistent as samples are added over time. Each taxa database now records the settings it was built with in `config.json`, and BigBacter stops if a run would use a different cluster distance. Reference metadata (`ref.json`) is also now read correctly for existing clusters. **Existing databases should be rebuilt with these defaults** (see [Upgrading](#upgrading)). A full write-up of the changes, the evaluation behind them, and how to upgrade is available in the [v2.2.0 blog post](https://nw-page.github.io/bigbacter-docs/posts/bigbacter-v2-2-0-clustering-defaults/).
+New clustering defaults. Floc is updated to v1.2.4, the default `clust_dist` is raised from `0.03` to `0.1`, and the new `clust_assign_hashfreq` parameter (default `0.6`) keeps cluster assignments much more consistent as samples are added over time. Each taxa database now records the settings it was built with in `config.json`, and BigBacter stops if a run would use a different cluster distance. Reference metadata (`ref.json`) is also now read correctly for existing clusters. **Existing databases should be rebuilt with these defaults** (see [Upgrading](#upgrading-1)). A full write-up of the changes, the evaluation behind them, and how to upgrade is available in the [v2.2.0 blog post](https://nw-page.github.io/bigbacter-docs/posts/bigbacter-v2-2-0-clustering-defaults/).
 
 ### `Added`
 - `clust_assign_hashfreq` parameter (default `0.6`), passed to Floc as `--assign-hash-freq`. When new samples are assigned, each existing cluster is represented only by hashes found in at least this fraction of its members.
